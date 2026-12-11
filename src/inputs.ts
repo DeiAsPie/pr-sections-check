@@ -1,3 +1,5 @@
+import { cleanHeading } from './heading.ts';
+
 export interface Inputs {
   readonly sections: readonly string[];
   readonly ordered: boolean;
@@ -41,7 +43,7 @@ export function parseInputs(env: Env): Inputs {
       ? DEFAULT_SECTIONS
       : raw
           .split('\n')
-          .map((line) => line.trim().replace(/^##(\s+|$)/, ''))
+          .map((line) => cleanHeading(line.trim().replace(/^##(\s+|$)/, '')))
           .filter((line) => line !== '');
   // An empty list would pass every body, so a list that names nothing fails.
   if (sections.length === 0)

@@ -512,3 +512,59 @@ test('closes a fence on a longer run of the same character', () => {
   ].join('\n');
   expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
 });
+
+test('a heading with closing hashes matches its required name', () => {
+  const body = ['## Summary ##', 'Adds a check.'].join('\n');
+  expect(checkSections(body, { ...OPTS, sections: ['Summary'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('a name with closing hashes matches the same heading as the plain name', () => {
+  const plain = ['## Summary', 'Adds a check.'].join('\n');
+  const closed = ['## Summary #', 'Adds a check.'].join('\n');
+  expect(checkSections(plain, { ...OPTS, sections: ['Summary #'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+  expect(checkSections(closed, { ...OPTS, sections: ['Summary #'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('names match without regard to case and surrounding spaces', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(
+    checkSections(body, {
+      ...OPTS,
+      sections: ['  merge ORDER ', 'summary  ', ' EVIDENCE', 'merge danger '],
+    }),
+  ).toEqual({ ok: true, problems: [] });
+});
+
+test('the Missing section message shows the clean name', () => {
+  expect(
+    checkSections('', {
+      ...OPTS,
+      sections: ['  Risks ##  ', 'merge Order #', 'Notes'],
+    }),
+  ).toEqual({
+    ok: false,
+    problems: [
+      'Missing section: ## Risks',
+      'Missing section: ## merge Order',
+      'Missing section: ## Notes',
+    ],
+  });
+});

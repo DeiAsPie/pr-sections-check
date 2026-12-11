@@ -10,6 +10,8 @@ export interface CheckResult {
   readonly problems: string[];
 }
 
+import { cleanHeading, headingKey } from './heading.ts';
+
 interface Heading {
   readonly key: string;
   readonly line: number;
@@ -50,14 +52,6 @@ function visibleText(text: string, state: CommentState): string {
     }
   }
   return visible;
-}
-
-// CommonMark: a closing run of # after a space is not part of the text.
-function headingKey(raw: string): string {
-  return raw
-    .replace(/(^|[ \t]+)#+$/, '')
-    .trim()
-    .toLowerCase();
 }
 
 // The one pass over the body. HTML comments are removed here, and only here,
@@ -104,16 +98,14 @@ export function checkSections(
   body: unknown,
   settings: CheckSettings,
 ): CheckResult {
-  const sections = settings.sections
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
+  const sections = settings.sections.map(cleanHeading).filter((s) => s !== '');
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === 'string' ? body : '');
   const headings = scanHeadings(lines);
   const problems: string[] = [];
   const placed: { name: string; line: number }[] = [];
   for (const name of sections) {
-    const index = headings.findIndex((h) => h.key === name.toLowerCase());
+    const index = headings.findIndex((h) => h.key === headingKey(name));
     const heading = headings[index];
     if (heading === undefined) {
       problems.push(`Missing section: ## ${name}`);

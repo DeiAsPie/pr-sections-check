@@ -2,6 +2,14 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+// src/heading.ts
+function cleanHeading(raw) {
+  return raw.trim().replace(/(^|[ \t]+)#+$/, "").trim();
+}
+function headingKey(raw) {
+  return cleanHeading(raw).toLowerCase();
+}
+
 // src/check.ts
 function visibleText(text, state) {
   let visible = "";
@@ -23,9 +31,6 @@ function visibleText(text, state) {
     }
   }
   return visible;
-}
-function headingKey(raw) {
-  return raw.replace(/(^|[ \t]+)#+$/, "").trim().toLowerCase();
 }
 function readLines(body) {
   const comment = { inComment: false };
@@ -60,14 +65,14 @@ function scanHeadings(lines) {
   return headings;
 }
 function checkSections(body, settings) {
-  const sections = settings.sections.map((s) => s.trim()).filter((s) => s !== "");
+  const sections = settings.sections.map(cleanHeading).filter((s) => s !== "");
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
   const problems = [];
   const placed = [];
   for (const name of sections) {
-    const index = headings.findIndex((h) => h.key === name.toLowerCase());
+    const index = headings.findIndex((h) => h.key === headingKey(name));
     const heading = headings[index];
     if (heading === undefined) {
       problems.push(`Missing section: ## ${name}`);
@@ -152,7 +157,7 @@ function readFlag(env, name, fallback) {
 function parseInputs(env) {
   const raw = readInput(env, "sections");
   const sections = raw === undefined ? DEFAULT_SECTIONS : raw.split(`
-`).map((line) => line.trim().replace(/^##(\s+|$)/, "")).filter((line) => line !== "");
+`).map((line) => cleanHeading(line.trim().replace(/^##(\s+|$)/, ""))).filter((line) => line !== "");
   if (sections.length === 0)
     throw new Error("Input sections names no section.");
   return {
