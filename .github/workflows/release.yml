@@ -1,9 +1,10 @@
 name: Release
 
-# Push a tag such as v1.0.0 to run this. The job builds the Action, checks that
-# the committed dist/index.js matches the build, writes the GitHub release, and
-# moves the major tag (v1) to the same commit, so `uses: ...@v1` gets the new release.
-# The Marketplace listing is a manual step: see "Releases" in README.md.
+# Push a tag such as v1.0.0 to run this job.
+# The job builds the Action and checks that dist/index.js matches the build.
+# It writes the GitHub release. Then it moves the major tag (v1) to the same commit.
+# A re-run after a partial failure is safe: it skips a release that exists.
+# The Marketplace listing is a manual step. See "Releases" in README.md.
 on:
   push:
     tags:
@@ -24,6 +25,11 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      # Dependency scan (local-dev rule 6), as in ci.yml.
+      - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=bun.lock
       - run: bun run lint
       - run: bun run typecheck
       - run: bun test
@@ -34,7 +40,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists. Skipping."
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          fi
       - name: Move the major tag
         env:
           TAG: ${{ github.ref_name }}

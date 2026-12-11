@@ -77,7 +77,9 @@ A release has three parts: a version tag, a GitHub release, and a moving major t
 
 Users pin `@v1` for the newest release of major version 1, or `@v1.0.0` for one exact release.
 
-The Marketplace listing is a manual step. GitHub offers it only in the web page of a release, and only after the owner accepts the Marketplace Developer Agreement and uses two-factor authentication. Open the release, choose Edit, select "Publish this Action to the GitHub Marketplace", pick a category, and save. Later releases keep the listing.
+The Marketplace listing is a manual step. GitHub offers it only in the web page of a release. The owner must first accept the Marketplace Developer Agreement and use two-factor authentication.
+
+Open the release and choose Edit. Select "Publish this Action to the GitHub Marketplace", pick a category, and save. Later releases keep the listing.
 
 ## Development
 
