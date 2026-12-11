@@ -8,9 +8,34 @@ var DEFAULT_SECTIONS = [
   "Evidence",
   "Merge Danger"
 ];
+function visibleText(text, state) {
+  let visible = "";
+  let rest = text;
+  while (rest !== "") {
+    if (state.inComment) {
+      const end = rest.indexOf("-->");
+      if (end === -1)
+        return visible;
+      state.inComment = false;
+      rest = rest.slice(end + 3);
+    } else {
+      const start = rest.indexOf("<!--");
+      if (start === -1)
+        return visible + rest;
+      visible += rest.slice(0, start);
+      state.inComment = true;
+      rest = rest.slice(start + 4);
+    }
+  }
+  return visible;
+}
+function headingKey(raw) {
+  return raw.replace(/(^|[ \t]+)#+$/, "").trim().toLowerCase();
+}
 function scanHeadings(body) {
   const lines = body.split(/\r?\n/);
   const headings = [];
+  const comment = { inComment: false };
   let fence = null;
   lines.forEach((text, line) => {
     if (fence !== null) {
@@ -19,14 +44,16 @@ function scanHeadings(body) {
         fence = null;
       return;
     }
-    const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
-    if (open?.[1] !== undefined) {
-      fence = open[1];
-      return;
+    if (!comment.inComment) {
+      const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
+      if (open?.[1] !== undefined) {
+        fence = open[1];
+        return;
+      }
     }
-    const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(text);
+    const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(visibleText(text, comment));
     if (h?.[1] !== undefined)
-      headings.push({ key: h[1].trim().toLowerCase(), line });
+      headings.push({ key: headingKey(h[1]), line });
   });
   return { lines, headings };
 }
@@ -62,6 +89,15 @@ function checkSections(body, options = {}) {
     }
   }
   return { ok: problems.length === 0, problems };
+}
+
+// src/event.ts
+function parseEvent(text) {
+  const event = JSON.parse(text);
+  if (typeof event !== "object" || event === null || Array.isArray(event)) {
+    throw new Error("Event file does not hold a JSON object.");
+  }
+  return event;
 }
 
 // src/inputs.ts
@@ -103,7 +139,7 @@ function run(env) {
   if (!eventPath) {
     throw new Error("GITHUB_EVENT_PATH is not set.");
   }
-  const event = JSON.parse(readFileSync(eventPath, "utf8"));
+  const event = parseEvent(readFileSync(eventPath, "utf8"));
   if (!event.pull_request) {
     console.log("::notice title=PR body::Not a pull_request event. Skipping the check.");
     return 0;

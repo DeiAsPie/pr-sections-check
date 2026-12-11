@@ -21,9 +21,44 @@ interface Heading {
   readonly line: number;
 }
 
+interface CommentState {
+  inComment: boolean;
+}
+
+// Returns the part of a line that is outside HTML comments. State carries
+// across lines, so a comment may run over several lines.
+function visibleText(text: string, state: CommentState): string {
+  let visible = '';
+  let rest = text;
+  while (rest !== '') {
+    if (state.inComment) {
+      const end = rest.indexOf('-->');
+      if (end === -1) return visible;
+      state.inComment = false;
+      rest = rest.slice(end + 3);
+    } else {
+      const start = rest.indexOf('<!--');
+      if (start === -1) return visible + rest;
+      visible += rest.slice(0, start);
+      state.inComment = true;
+      rest = rest.slice(start + 4);
+    }
+  }
+  return visible;
+}
+
+// CommonMark: a closing run of # after a space is not part of the text.
+function headingKey(raw: string): string {
+  return raw
+    .replace(/(^|[ \t]+)#+$/, '')
+    .trim()
+    .toLowerCase();
+}
+
 function scanHeadings(body: string): { lines: string[]; headings: Heading[] } {
   const lines = body.split(/\r?\n/);
   const headings: Heading[] = [];
+  const comment: CommentState = { inComment: false };
   let fence: string | null = null;
   lines.forEach((text, line) => {
     if (fence !== null) {
@@ -36,14 +71,15 @@ function scanHeadings(body: string): { lines: string[]; headings: Heading[] } {
         fence = null;
       return;
     }
-    const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
-    if (open?.[1] !== undefined) {
-      fence = open[1];
-      return;
+    if (!comment.inComment) {
+      const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
+      if (open?.[1] !== undefined) {
+        fence = open[1];
+        return;
+      }
     }
-    const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(text);
-    if (h?.[1] !== undefined)
-      headings.push({ key: h[1].trim().toLowerCase(), line });
+    const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(visibleText(text, comment));
+    if (h?.[1] !== undefined) headings.push({ key: headingKey(h[1]), line });
   });
   return { lines, headings };
 }

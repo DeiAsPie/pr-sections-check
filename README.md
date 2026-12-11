@@ -57,7 +57,7 @@ The action reads the event file only. It needs no token permission.
 
 - Only level 2 headings count. Underlined (setext) headings are not read.
 - Only fenced code blocks are skipped. Indented code blocks are not skipped.
-- An HTML comment does not hide a heading. A heading inside a comment still counts.
+- A heading inside an HTML comment does not count.
 - For each name, the first matching heading is used.
 - Only the PR body is checked. Commit messages and the diff are not read.
 

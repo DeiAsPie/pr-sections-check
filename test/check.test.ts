@@ -183,3 +183,60 @@ test('treats headings after an unclosed fence as inside it', () => {
     ],
   });
 });
+
+test('matches a heading that ends with a closing run of hashes', () => {
+  const body = [
+    '## Merge order ##',
+    'Stack note.',
+    '##   Summary  ##  ',
+    'Adds a check.',
+    '## Evidence #',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('keeps a hash that is part of heading text', () => {
+  const body = ['## C#', 'Uses C#.'].join('\n');
+  expect(checkSections(body, { sections: ['C#'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('ignores a heading inside a one-line HTML comment', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '<!-- ## Summary -->',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('ignores a heading inside a multi-line HTML comment', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '<!--',
+    '## Summary',
+    'Adds a check.',
+    '-->',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
