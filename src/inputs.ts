@@ -9,8 +9,7 @@ export interface CheckSettings {
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
-// The only copy of each default and each flag rule outside action.yml.
-// test/action.test.ts checks that action.yml repeats these values.
+// The only copy in code; action.yml repeats it and a test compares the two.
 export const DEFAULT_SECTIONS: readonly string[] = [
   'Merge order',
   'Summary',
