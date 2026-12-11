@@ -1,4 +1,4 @@
-name: "PR sections check"
+name: "pr-sections-check"
 description: "Fails a pull request when its body lacks required level 2 headings."
 inputs:
   sections:
