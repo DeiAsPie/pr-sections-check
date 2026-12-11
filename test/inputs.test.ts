@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { parseInputs } from '../src/inputs.ts';
+import { checkSections } from '../src/check.ts';
+import { type Env, parseInputs } from '../src/inputs.ts';
+
+// The env-to-result seam: an environment record and a PR body in, a check result out.
+function checkEnv(env: Env, body: string) {
+  return checkSections(body, parseInputs(env));
+}
 
 test('reads false, False, 0 and no as a flag turned off', () => {
   for (const value of ['false', 'False', '0', 'no']) {
@@ -103,12 +109,6 @@ test('blank lines in the section list are ignored', () => {
   ).toEqual(['Context', 'Notes']);
 });
 
-test('a name with closing hashes is read without them', () => {
-  expect(
-    parseInputs({ INPUT_SECTIONS: 'Summary #\n## Evidence ##' }).sections,
-  ).toEqual(['Summary', 'Evidence']);
-});
-
 test('a list of only blank, ## or hash lines counts as no name', () => {
   for (const sections of ['\n##\n  \n', '##\n## \n  ##  ', '#\n  ###  \n# #']) {
     expect(() => parseInputs({ INPUT_SECTIONS: sections })).toThrow(
@@ -121,4 +121,61 @@ test('a section list of one name passes', () => {
   expect(parseInputs({ INPUT_SECTIONS: 'Context' }).sections).toEqual([
     'Context',
   ]);
+});
+
+test('a name with two closing hash runs fails on a heading with one run', () => {
+  const env = { INPUT_SECTIONS: 'Summary # #' };
+  expect(checkEnv(env, '## Summary\nAdds a check.')).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary #'],
+  });
+  expect(checkEnv(env, '## Summary # #\nAdds a check.')).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('a name with closing hashes matches the same heading as the plain name', () => {
+  const plain = ['## Summary', 'Adds a check.'].join('\n');
+  const closed = ['## Summary #', 'Adds a check.'].join('\n');
+  expect(checkEnv({ INPUT_SECTIONS: 'Summary #' }, plain)).toEqual({
+    ok: true,
+    problems: [],
+  });
+  expect(checkEnv({ INPUT_SECTIONS: 'Summary #' }, closed)).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('names match without regard to case and surrounding spaces', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(
+    checkEnv(
+      { INPUT_SECTIONS: '  merge ORDER \nsummary  \n EVIDENCE\nmerge danger ' },
+      body,
+    ),
+  ).toEqual({ ok: true, problems: [] });
+});
+
+test('the Missing section message shows the clean name', () => {
+  expect(
+    checkEnv({ INPUT_SECTIONS: '  Risks ##  \nmerge Order #\nNotes' }, ''),
+  ).toEqual({
+    ok: false,
+    problems: [
+      'Missing section: ## Risks',
+      'Missing section: ## merge Order',
+      'Missing section: ## Notes',
+    ],
+  });
 });

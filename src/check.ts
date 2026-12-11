@@ -1,4 +1,4 @@
-import { headingKey, requireUsableNames } from './heading.ts';
+import { assertUsableNames, headingKey } from './heading.ts';
 import type { CheckSettings } from './inputs.ts';
 
 export interface CheckResult {
@@ -92,14 +92,15 @@ export function checkSections(
   body: unknown,
   settings: CheckSettings,
 ): CheckResult {
-  const sections = requireUsableNames(settings.sections);
+  assertUsableNames(settings.sections);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === 'string' ? body : '');
   const headings = scanHeadings(lines);
   const problems: string[] = [];
   const placed: { name: string; line: number }[] = [];
-  for (const name of sections) {
-    const index = headings.findIndex((h) => h.key === headingKey(name));
+  for (const name of settings.sections) {
+    const key = name.toLowerCase();
+    const index = headings.findIndex((h) => h.key === key);
     const heading = headings[index];
     if (heading === undefined) {
       problems.push(`Missing section: ## ${name}`);

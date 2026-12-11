@@ -10,10 +10,16 @@ function headingKey(raw) {
   return cleanHeading(raw).toLowerCase();
 }
 function requireUsableNames(raw) {
-  const names = raw.map(cleanHeading).filter((name) => headingKey(name) !== "");
-  if (names.length === 0)
-    throw new Error("Input sections names no section.");
+  const names = raw.map(cleanHeading).filter(hasText);
+  assertUsableNames(names);
   return names;
+}
+function assertUsableNames(names) {
+  if (!names.some(hasText))
+    throw new Error("Input sections names no section.");
+}
+function hasText(name) {
+  return /[^\s#]/.test(name);
 }
 
 // src/check.ts
@@ -71,14 +77,15 @@ function scanHeadings(lines) {
   return headings;
 }
 function checkSections(body, settings) {
-  const sections = requireUsableNames(settings.sections);
+  assertUsableNames(settings.sections);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
   const problems = [];
   const placed = [];
-  for (const name of sections) {
-    const index = headings.findIndex((h) => h.key === headingKey(name));
+  for (const name of settings.sections) {
+    const key = name.toLowerCase();
+    const index = headings.findIndex((h) => h.key === key);
     const heading = headings[index];
     if (heading === undefined) {
       problems.push(`Missing section: ## ${name}`);
