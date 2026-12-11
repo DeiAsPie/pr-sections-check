@@ -1,0 +1,185 @@
+import { expect, test } from 'bun:test';
+import { checkSections } from '../src/check.ts';
+
+const FULL = ['Merge order', 'Summary', 'Evidence', 'Merge Danger'];
+const OPTS = { sections: FULL, ordered: true, requireContent: true };
+const FENCE = '\x60\x60\x60';
+const TILDE = '~~~';
+
+test('passes when every required heading is present', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('reports each missing heading', () => {
+  const body = [
+    '## Summary',
+    'Adds a check.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: [
+      'Missing section: ## Merge order',
+      'Missing section: ## Evidence',
+    ],
+  });
+});
+
+test('matches headings without case', () => {
+  const body = [
+    '## merge ORDER',
+    'Stack note.',
+    '##   Summary  ',
+    'Adds a check.',
+    '## EVIDENCE',
+    'Tests pass.',
+    '## merge danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('ignores headings inside code fences', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    `${FENCE}text`,
+    '## Summary',
+    FENCE,
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('fails on an empty section when require-content is on', () => {
+  const body = [
+    '## Merge order',
+    '<!-- fill in later -->',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Empty section: ## Merge order'],
+  });
+});
+
+test('fails when sections are out of order and ordered is on', () => {
+  const body = [
+    '## Summary',
+    'Adds a check.',
+    '## Merge order',
+    'Stack note.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: [
+      'Section out of order: ## Summary must come after ## Merge order',
+    ],
+  });
+});
+
+test('treats a null or empty body as all headings missing', () => {
+  const expected = {
+    ok: false,
+    problems: FULL.map((s) => `Missing section: ## ${s}`),
+  };
+  expect(checkSections(null, OPTS)).toEqual(expected);
+  expect(checkSections('', OPTS)).toEqual(expected);
+});
+
+test('honours a custom sections list', () => {
+  const body = ['## Context', 'Why.', '## Notes', 'More.'].join('\n');
+  expect(checkSections(body, { sections: ['Context', 'Notes'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+  expect(checkSections(body, { sections: ['Context', 'Risks'] })).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Risks'],
+  });
+});
+
+test('treats a non-string body as an empty body', () => {
+  const expected = {
+    ok: false,
+    problems: FULL.map((s) => `Missing section: ## ${s}`),
+  };
+  expect(checkSections(42, OPTS)).toEqual(expected);
+  expect(checkSections({ body: '## Summary' }, OPTS)).toEqual(expected);
+});
+
+test('reads CRLF line endings as line breaks', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\r\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('ignores headings inside tilde fences', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    `${TILDE}text`,
+    '## Summary',
+    TILDE,
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('treats headings after an unclosed fence as inside it', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    `${FENCE}text`,
+    '## Summary',
+    'Adds a check.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: [
+      'Missing section: ## Summary',
+      'Missing section: ## Evidence',
+      'Missing section: ## Merge Danger',
+    ],
+  });
+});
