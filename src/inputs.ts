@@ -1,6 +1,7 @@
 import { usableNames } from './heading.ts';
 
-export interface Inputs {
+// Finished settings. The check applies no default of its own.
+export interface CheckSettings {
   readonly sections: readonly string[];
   readonly ordered: boolean;
   readonly requireContent: boolean;
@@ -36,7 +37,7 @@ function readFlag(env: Env, name: string, fallback: boolean): boolean {
   throw new Error(`Input ${name} must be true, yes, 1, false, no or 0.`);
 }
 
-export function parseInputs(env: Env): Inputs {
+export function parseInputs(env: Env): CheckSettings {
   const raw = readInput(env, 'sections');
   const sections =
     raw === undefined

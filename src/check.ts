@@ -1,11 +1,5 @@
 import { headingKey, usableNames } from './heading.ts';
-
-// Finished settings. The check applies no default of its own.
-export interface CheckSettings {
-  readonly sections: readonly string[];
-  readonly ordered: boolean;
-  readonly requireContent: boolean;
-}
+import type { CheckSettings } from './inputs.ts';
 
 export interface CheckResult {
   readonly ok: boolean;
