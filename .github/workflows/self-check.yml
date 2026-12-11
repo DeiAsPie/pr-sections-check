@@ -12,7 +12,8 @@ permissions:
 jobs:
   self-check:
     # A Dependabot PR body is written by the bot and has no required sections.
-    if: github.actor != 'dependabot[bot]'
+    # Test the PR author, not the actor: a human who clicks "Update branch" is the actor.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
