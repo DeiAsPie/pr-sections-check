@@ -9,6 +9,12 @@ function cleanHeading(raw) {
 function headingKey(raw) {
   return cleanHeading(raw).toLowerCase();
 }
+function usableNames(raw) {
+  const names = raw.map(cleanHeading).filter((name) => headingKey(name) !== "");
+  if (names.length === 0)
+    throw new Error("Input sections names no section.");
+  return names;
+}
 
 // src/check.ts
 function visibleText(text, state) {
@@ -65,7 +71,7 @@ function scanHeadings(lines) {
   return headings;
 }
 function checkSections(body, settings) {
-  const sections = settings.sections.map(cleanHeading).filter((s) => s !== "");
+  const sections = usableNames(settings.sections);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
@@ -156,10 +162,8 @@ function readFlag(env, name, fallback) {
 }
 function parseInputs(env) {
   const raw = readInput(env, "sections");
-  const sections = raw === undefined ? DEFAULT_SECTIONS : raw.split(`
-`).map((line) => cleanHeading(line.trim().replace(/^##(\s+|$)/, ""))).filter((line) => line !== "");
-  if (sections.length === 0)
-    throw new Error("Input sections names no section.");
+  const sections = raw === undefined ? DEFAULT_SECTIONS : usableNames(raw.split(`
+`).map((line) => line.trim().replace(/^##(\s+|$)/, "")));
   return {
     sections,
     ordered: readFlag(env, "ordered", DEFAULT_ORDERED),
