@@ -1,0 +1,39 @@
+[tools]
+bun = "1.4.5"
+
+[tasks.setup]
+description = "Install dependencies from the frozen lockfile"
+run = "bun install --frozen-lockfile"
+
+[tasks.fmt]
+description = "Format code"
+run = "bunx biome format --write ."
+
+[tasks.fmt-check]
+description = "Verify formatting without edits"
+depends = ["setup"]
+run = "bunx biome format ."
+
+[tasks.lint]
+description = "Static lint and type check"
+depends = ["setup"]
+run = ["bunx biome lint .", "bun run typecheck"]
+
+[tasks.test]
+description = "Run the test suite"
+depends = ["setup"]
+run = "bun test"
+
+[tasks.build]
+description = "Build dist/index.js"
+depends = ["setup"]
+run = "bun run build"
+
+[tasks.dist-check]
+description = "Fail when the committed dist/index.js differs from a fresh build"
+depends = ["build"]
+run = "git diff --exit-code -- dist"
+
+[tasks.check]
+description = "Verification gate"
+depends = ["fmt-check", "lint", "test", "dist-check"]

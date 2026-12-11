@@ -1,0 +1,22 @@
+name: "PR sections check"
+description: "Fails a pull request when its body lacks required level 2 headings."
+inputs:
+  sections:
+    description: "Level 2 headings the PR body must contain, one per line."
+    required: false
+    default: |
+      Merge order
+      Summary
+      Evidence
+      Merge Danger
+  ordered:
+    description: "Require the sections in the listed order. Use true or false. yes, no, 1 and 0 also work."
+    required: false
+    default: "true"
+  require-content:
+    description: "Fail a section that holds only whitespace or HTML comments. Use true or false. yes, no, 1 and 0 also work."
+    required: false
+    default: "true"
+runs:
+  using: node24
+  main: dist/index.js
