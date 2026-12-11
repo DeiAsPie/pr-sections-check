@@ -1,4 +1,4 @@
-import { usableNames } from './heading.ts';
+import { requireUsableNames } from './heading.ts';
 
 // Finished settings. The check applies no default of its own.
 export interface CheckSettings {
@@ -41,7 +41,7 @@ export function parseInputs(env: Env): CheckSettings {
   const sections =
     raw === undefined
       ? DEFAULT_SECTIONS
-      : usableNames(
+      : requireUsableNames(
           raw.split('\n').map((line) => line.trim().replace(/^##(\s+|$)/, '')),
         );
   return {

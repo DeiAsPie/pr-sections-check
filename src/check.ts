@@ -1,4 +1,4 @@
-import { headingKey, usableNames } from './heading.ts';
+import { headingKey, requireUsableNames } from './heading.ts';
 import type { CheckSettings } from './inputs.ts';
 
 export interface CheckResult {
@@ -92,7 +92,7 @@ export function checkSections(
   body: unknown,
   settings: CheckSettings,
 ): CheckResult {
-  const sections = usableNames(settings.sections);
+  const sections = requireUsableNames(settings.sections);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === 'string' ? body : '');
   const headings = scanHeadings(lines);

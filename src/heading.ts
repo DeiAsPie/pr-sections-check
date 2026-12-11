@@ -16,7 +16,7 @@ export function headingKey(raw: string): string {
 // The one rule for a usable name: after normalization it has text. A name made
 // only of hash characters, or nothing, counts as no name. A list with no usable
 // name is an error on every path.
-export function usableNames(raw: readonly string[]): string[] {
+export function requireUsableNames(raw: readonly string[]): string[] {
   const names = raw.map(cleanHeading).filter((name) => headingKey(name) !== '');
   if (names.length === 0) throw new Error('Input sections names no section.');
   return names;
