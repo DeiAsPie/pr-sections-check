@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 // src/heading.ts
 function cleanHeading(raw) {
-  return raw.trim().replace(/(^|[ \t]+)#+$/, "").trim();
+  return raw.replace(/(^|[ \t]+)#+$/, "").trim();
 }
 function headingKey(raw) {
   return cleanHeading(raw).toLowerCase();
@@ -13,6 +13,9 @@ function requireUsableNames(raw) {
   const names = raw.map(cleanHeading).filter(hasText);
   assertUsableNames(names);
   return names;
+}
+function trimNames(raw) {
+  return raw.map((name) => name.trim()).filter(hasText);
 }
 function assertUsableNames(names) {
   if (!names.some(hasText))
@@ -77,13 +80,14 @@ function scanHeadings(lines) {
   return headings;
 }
 function checkSections(body, settings) {
-  assertUsableNames(settings.sections);
+  const names = trimNames(settings.sections);
+  assertUsableNames(names);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
   const problems = [];
   const placed = [];
-  for (const name of settings.sections) {
+  for (const name of names) {
     const key = name.toLowerCase();
     const index = headings.findIndex((h) => h.key === key);
     const heading = headings[index];

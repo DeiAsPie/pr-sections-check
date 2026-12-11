@@ -36,9 +36,11 @@ test('keeps a line ##Summary without a space as the literal name', () => {
 });
 
 test('a section list with no usable name fails with a clear error', () => {
-  expect(() => parseInputs({ INPUT_SECTIONS: '##\n  ##' })).toThrow(
-    'Input sections names no section.',
-  );
+  for (const sections of ['\n##\n  \n', '##\n## \n  ##  ', '#\n  ###  \n# #']) {
+    expect(() => parseInputs({ INPUT_SECTIONS: sections })).toThrow(
+      'Input sections names no section.',
+    );
+  }
 });
 
 test('reads one section per line and drops a leading ##', () => {
@@ -107,14 +109,6 @@ test('blank lines in the section list are ignored', () => {
   expect(
     parseInputs({ INPUT_SECTIONS: '\n\nContext\n   \nNotes\n\n' }).sections,
   ).toEqual(['Context', 'Notes']);
-});
-
-test('a list of only blank, ## or hash lines counts as no name', () => {
-  for (const sections of ['\n##\n  \n', '##\n## \n  ##  ', '#\n  ###  \n# #']) {
-    expect(() => parseInputs({ INPUT_SECTIONS: sections })).toThrow(
-      'Input sections names no section.',
-    );
-  }
 });
 
 test('a section list of one name passes', () => {

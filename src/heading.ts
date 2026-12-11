@@ -1,11 +1,10 @@
-// The one normalizer for section names and heading text. It drops the spaces
-// around the text and a closing run of hashes. Case stays as written.
-// CommonMark: a closing run of # after a space is not part of the text.
-export function cleanHeading(raw: string): string {
-  return raw
-    .trim()
-    .replace(/(^|[ \t]+)#+$/, '')
-    .trim();
+// The one normalizer for section names and heading text. It drops a closing
+// run of hashes and the spaces around the text. Case stays as written.
+// CommonMark: a closing run of # after a space is not part of the text, and
+// only spaces and tabs may follow it. So the run is removed before the trim.
+// A no-break space after the run is not a closing sequence, so the run stays.
+function cleanHeading(raw: string): string {
+  return raw.replace(/(^|[ \t]+)#+$/, '').trim();
 }
 
 // The key that a heading is matched by: cleanHeading in lower case.
@@ -20,6 +19,12 @@ export function requireUsableNames(raw: readonly string[]): string[] {
   const names = raw.map(cleanHeading).filter(hasText);
   assertUsableNames(names);
   return names;
+}
+
+// Names given straight to the check: each is trimmed, and a name with no text is
+// dropped. Closing hashes stay as written; only the settings module removes them.
+export function trimNames(raw: readonly string[]): string[] {
+  return raw.map((name) => name.trim()).filter(hasText);
 }
 
 // Reads names without changing them: at least one name must have text.

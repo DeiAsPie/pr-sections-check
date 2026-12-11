@@ -518,3 +518,23 @@ test('the check fails with an error when the section list is empty', () => {
     checkSections('## Summary\nAdds a check.', { ...OPTS, sections: [] }),
   ).toThrow('Input sections names no section.');
 });
+
+test('a closing run of hashes followed by a no-break space stays in the heading text', () => {
+  const body = ['## Summary #\u00a0', 'Adds a check.'].join('\n');
+  expect(checkSections(body, { ...OPTS, sections: ['Summary'] })).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('trims a name given to the check and skips a name with no text', () => {
+  const body = ['## Summary', 'Adds a check.'].join('\n');
+  expect(checkSections(body, { ...OPTS, sections: [' Summary '] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+  expect(checkSections(body, { ...OPTS, sections: ['', 'Summary'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
