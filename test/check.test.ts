@@ -5,6 +5,7 @@ const FULL = ['Merge order', 'Summary', 'Evidence', 'Merge Danger'];
 const OPTS = { sections: FULL, ordered: true, requireContent: true };
 const FENCE = '\x60\x60\x60';
 const TILDE = '~~~';
+const LONG_FENCE = `${FENCE}\x60`;
 
 test('passes when every required heading is present', () => {
   const body = [
@@ -292,4 +293,72 @@ test('ignores a heading indented by four spaces', () => {
     ok: false,
     problems: ['Missing section: ## Summary'],
   });
+});
+
+test('counts a heading indented by three spaces', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '   ## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('keeps a fence open when the closing run is shorter than the opening run', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    `${LONG_FENCE}text`,
+    FENCE,
+    '## Summary',
+    LONG_FENCE,
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('keeps a fence open when the closing fence uses the other character', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    `${FENCE}text`,
+    TILDE,
+    '## Summary',
+    FENCE,
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('closes a fence on a longer run of the same character', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    `${FENCE}text`,
+    LONG_FENCE,
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
 });
