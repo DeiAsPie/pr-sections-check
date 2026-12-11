@@ -6,6 +6,7 @@ export interface PullRequestEvent {
   readonly pull_request?: PullRequest | undefined;
 }
 
+const EMPTY = 'Event file is empty.';
 const NOT_OBJECT = 'Event file does not hold a JSON object.';
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -22,7 +23,7 @@ function readBody(value: unknown): string | null | undefined {
 // malformed JSON, a non-object root and a wrong-typed field each throw a
 // clear message.
 export function parseEvent(text: string): PullRequestEvent {
-  if (text.trim() === '') throw new Error(NOT_OBJECT);
+  if (text.trim() === '') throw new Error(EMPTY);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

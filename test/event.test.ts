@@ -21,10 +21,10 @@ test('rejects an event file that holds a JSON value other than an object', () =>
   }
 });
 
-test('rejects an empty event file with the not-an-object message', () => {
-  expect(() => parseEvent('')).toThrow(
-    'Event file does not hold a JSON object.',
-  );
+test('rejects an empty or blank event file with an empty-file message', () => {
+  for (const text of ['', '  \n']) {
+    expect(() => parseEvent(text)).toThrow('Event file is empty.');
+  }
 });
 
 test('rejects malformed JSON with a message that names the problem', () => {

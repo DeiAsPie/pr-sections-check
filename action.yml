@@ -17,6 +17,9 @@ inputs:
     description: "Fail a section that holds only whitespace or HTML comments. Use true or false. yes, no, 1 and 0 also work."
     required: false
     default: "true"
+branding:
+  icon: "check-square"
+  color: "green"
 runs:
   using: node24
   main: dist/index.js

@@ -18,6 +18,24 @@ test('empty sections input gives the default sections', () => {
   );
 });
 
+test('drops a line that is only ## like an empty line', () => {
+  expect(
+    parseInputs({ INPUT_SECTIONS: '##\n## Context\n  ##  \n' }).sections,
+  ).toEqual(['Context']);
+});
+
+test('keeps a line ##Summary without a space as the literal name', () => {
+  expect(parseInputs({ INPUT_SECTIONS: '##Summary' }).sections).toEqual([
+    '##Summary',
+  ]);
+});
+
+test('rejects a sections input that holds only ## lines', () => {
+  expect(() => parseInputs({ INPUT_SECTIONS: '##\n  ##' })).toThrow(
+    'Input sections names no section.',
+  );
+});
+
 test('reads one section per line and drops a leading ##', () => {
   expect(
     parseInputs({ INPUT_SECTIONS: '## Context\n Notes \n\n## Risks' }).sections,

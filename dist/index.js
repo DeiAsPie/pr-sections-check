@@ -41,22 +41,23 @@ function readLines(body) {
       const close = /^ {0,3}(\x60{3,}|~{3,})[ \t]*$/.exec(text);
       if (close?.[1] !== undefined && close[1][0] === fence[0] && close[1].length >= fence.length)
         fence = null;
-      return { text, fenced: true };
+      return { text, fenced: true, inHtml: false };
     }
     if (!comment.inComment) {
       const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
       if (open?.[1] !== undefined) {
         fence = open[1];
-        return { text, fenced: true };
+        return { text, fenced: true, inHtml: false };
       }
     }
-    return { text: visibleText(text, comment), fenced: false };
+    const inHtml = comment.inComment || /^ {0,3}<!--/.test(text);
+    return { text: visibleText(text, comment), fenced: false, inHtml };
   });
 }
 function scanHeadings(lines) {
   const headings = [];
   lines.forEach((line, index) => {
-    if (line.fenced)
+    if (line.fenced || line.inHtml)
       return;
     const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(line.text);
     if (h?.[1] !== undefined)
@@ -100,6 +101,7 @@ function checkSections(body, options = {}) {
 }
 
 // src/event.ts
+var EMPTY = "Event file is empty.";
 var NOT_OBJECT = "Event file does not hold a JSON object.";
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -111,7 +113,7 @@ function readBody(value) {
 }
 function parseEvent(text) {
   if (text.trim() === "")
-    throw new Error(NOT_OBJECT);
+    throw new Error(EMPTY);
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -149,7 +151,9 @@ function readFlag(env, name, fallback) {
 function parseInputs(env) {
   const raw = readInput(env, "sections");
   const sections = raw === undefined ? DEFAULT_SECTIONS : raw.split(`
-`).map((line) => line.trim().replace(/^##\s+/, "")).filter((line) => line !== "");
+`).map((line) => line.trim().replace(/^##(\s+|$)/, "")).filter((line) => line !== "");
+  if (sections.length === 0)
+    throw new Error("Input sections names no section.");
   return {
     sections,
     ordered: readFlag(env, "ordered", true),

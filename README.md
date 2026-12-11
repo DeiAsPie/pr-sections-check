@@ -33,10 +33,9 @@ jobs:
   check-pr-body:
     runs-on: ubuntu-latest
     steps:
-      - uses: OWNER/pr-sections-check@v1
+      - uses: DeiAsPie/pr-sections-check@v1
 ```
 
-Replace OWNER with the owner of the repository that hosts this action.
 The action reads the event file only. It needs no token permission.
 
 ## Inputs
@@ -57,9 +56,30 @@ The action reads the event file only. It needs no token permission.
 
 - Only level 2 headings count. Underlined (setext) headings are not read.
 - Only fenced code blocks are skipped. Indented code blocks are not skipped.
-- A heading inside an HTML comment does not count.
+- A heading inside an HTML comment does not count. A line that starts an HTML comment, or ends one, is not a heading, even when text follows the comment on that line (CommonMark reads such a line as an HTML block).
+- A `sections` input that names no section (for example only `##` lines) fails the run.
 - For each name, the first matching heading is used.
 - Only the PR body is checked. Commit messages and the diff are not read.
+
+## Releases
+
+A release has three parts: a version tag, a GitHub release, and a moving major tag.
+
+1. Check that `main` holds the code to release and that CI is green.
+2. Make a signed tag of the form `vMAJOR.MINOR.PATCH` on `main`, and push it:
+
+   ```sh
+   git tag --sign v1.0.0 --message "v1.0.0"
+   git push origin v1.0.0
+   ```
+
+3. The workflow `.github/workflows/release.yml` runs. It checks the build, writes the GitHub release with generated notes, and moves the tag `v1` to the same commit.
+
+Users pin `@v1` for the newest release of major version 1, or `@v1.0.0` for one exact release.
+
+The Marketplace listing is a manual step. GitHub offers it only in the web page of a release. The owner must first accept the Marketplace Developer Agreement and use two-factor authentication.
+
+Open the release and choose Edit. Select "Publish this Action to the GitHub Marketplace", pick a category, and save. Later releases keep the listing.
 
 ## Development
 

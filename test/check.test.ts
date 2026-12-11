@@ -264,6 +264,152 @@ test('treats an unclosed HTML comment as hiding the rest of the body', () => {
   });
 });
 
+test('ignores a heading after a comment that closes on the same line', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '<!-- note --> ## Summary',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('ignores a heading on a line that closes a multi-line comment', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '<!--',
+    'note',
+    '--> ## Summary',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('counts a heading that ends with an inline comment', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '## Summary <!-- note -->',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('counts a heading after a comment that closed on an earlier line', () => {
+  const body = [
+    '<!-- note -->',
+    '## Merge order',
+    'Stack note.',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('passes out-of-order sections when ordered is off', () => {
+  const body = [
+    '## Summary',
+    'Adds a check.',
+    '## Merge order',
+    'Stack note.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, { ...OPTS, ordered: false })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('fails an empty section when require-content is on', () => {
+  const body = [
+    '## Merge order',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Empty section: ## Merge order'],
+  });
+});
+
+test('passes an empty section when require-content is off', () => {
+  const body = [
+    '## Merge order',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, { ...OPTS, requireContent: false })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('passes a section that holds only an HTML comment when require-content is off', () => {
+  const body = [
+    '## Merge order',
+    '<!-- fill in later -->',
+    '## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, { ...OPTS, requireContent: false })).toEqual({
+    ok: true,
+    problems: [],
+  });
+});
+
+test('does not count a level 3 heading as a level 2 section', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '### Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
 test('accepts an ATX closing run shorter or longer than the opening run', () => {
   const body = [
     '## Merge order #',
