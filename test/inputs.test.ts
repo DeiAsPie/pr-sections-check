@@ -90,3 +90,27 @@ test('an unknown flag value fails with an error that names the input', () => {
     'Input require-content must be true, yes, 1, false, no or 0.',
   );
 });
+
+test('a leading ## on a name line is removed', () => {
+  expect(
+    parseInputs({ INPUT_SECTIONS: '## Context\n##   Notes' }).sections,
+  ).toEqual(['Context', 'Notes']);
+});
+
+test('blank lines in the section list are ignored', () => {
+  expect(
+    parseInputs({ INPUT_SECTIONS: '\n\nContext\n   \nNotes\n\n' }).sections,
+  ).toEqual(['Context', 'Notes']);
+});
+
+test('a name with closing hashes is read without them', () => {
+  expect(
+    parseInputs({ INPUT_SECTIONS: 'Summary #\n## Evidence ##' }).sections,
+  ).toEqual(['Summary', 'Evidence']);
+});
+
+test('a list of only hash characters names no section', () => {
+  expect(() => parseInputs({ INPUT_SECTIONS: '#\n  ###  \n##' })).toThrow(
+    'Input sections names no section.',
+  );
+});
