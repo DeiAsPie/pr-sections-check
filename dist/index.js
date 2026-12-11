@@ -9,7 +9,7 @@ function cleanHeading(raw) {
 function headingKey(raw) {
   return cleanHeading(raw).toLowerCase();
 }
-function usableNames(raw) {
+function requireUsableNames(raw) {
   const names = raw.map(cleanHeading).filter((name) => headingKey(name) !== "");
   if (names.length === 0)
     throw new Error("Input sections names no section.");
@@ -71,7 +71,7 @@ function scanHeadings(lines) {
   return headings;
 }
 function checkSections(body, settings) {
-  const sections = usableNames(settings.sections);
+  const sections = requireUsableNames(settings.sections);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
@@ -162,7 +162,7 @@ function readFlag(env, name, fallback) {
 }
 function parseInputs(env) {
   const raw = readInput(env, "sections");
-  const sections = raw === undefined ? DEFAULT_SECTIONS : usableNames(raw.split(`
+  const sections = raw === undefined ? DEFAULT_SECTIONS : requireUsableNames(raw.split(`
 `).map((line) => line.trim().replace(/^##(\s+|$)/, "")));
   return {
     sections,
