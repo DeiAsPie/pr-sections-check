@@ -1,20 +1,14 @@
-export interface CheckOptions {
-  readonly sections?: readonly string[];
-  readonly ordered?: boolean;
-  readonly requireContent?: boolean;
+// Finished settings. The check applies no default of its own.
+export interface CheckSettings {
+  readonly sections: readonly string[];
+  readonly ordered: boolean;
+  readonly requireContent: boolean;
 }
 
 export interface CheckResult {
   readonly ok: boolean;
   readonly problems: string[];
 }
-
-export const DEFAULT_SECTIONS: readonly string[] = [
-  'Merge order',
-  'Summary',
-  'Evidence',
-  'Merge Danger',
-];
 
 interface Heading {
   readonly key: string;
@@ -108,13 +102,12 @@ function scanHeadings(lines: readonly Line[]): Heading[] {
 
 export function checkSections(
   body: unknown,
-  options: CheckOptions = {},
+  settings: CheckSettings,
 ): CheckResult {
-  const sections = (options.sections ?? DEFAULT_SECTIONS)
+  const sections = settings.sections
     .map((s) => s.trim())
     .filter((s) => s !== '');
-  const ordered = options.ordered ?? true;
-  const requireContent = options.requireContent ?? true;
+  const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === 'string' ? body : '');
   const headings = scanHeadings(lines);
   const problems: string[] = [];

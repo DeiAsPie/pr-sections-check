@@ -1,5 +1,3 @@
-import { DEFAULT_SECTIONS } from './check.ts';
-
 export interface Inputs {
   readonly sections: readonly string[];
   readonly ordered: boolean;
@@ -7,6 +5,17 @@ export interface Inputs {
 }
 
 export type Env = Readonly<Record<string, string | undefined>>;
+
+// The only copy of each default and each flag rule outside action.yml.
+// test/action.test.ts checks that action.yml repeats these values.
+export const DEFAULT_SECTIONS: readonly string[] = [
+  'Merge order',
+  'Summary',
+  'Evidence',
+  'Merge Danger',
+];
+export const DEFAULT_ORDERED = true;
+export const DEFAULT_REQUIRE_CONTENT = true;
 
 const ON = new Set(['true', 'yes', '1']);
 const OFF = new Set(['false', 'no', '0']);
@@ -39,7 +48,7 @@ export function parseInputs(env: Env): Inputs {
     throw new Error('Input sections names no section.');
   return {
     sections,
-    ordered: readFlag(env, 'ordered', true),
-    requireContent: readFlag(env, 'require-content', true),
+    ordered: readFlag(env, 'ordered', DEFAULT_ORDERED),
+    requireContent: readFlag(env, 'require-content', DEFAULT_REQUIRE_CONTENT),
   };
 }

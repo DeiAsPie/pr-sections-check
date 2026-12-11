@@ -116,11 +116,15 @@ test('treats a null or empty body as all headings missing', () => {
 
 test('honours a custom sections list', () => {
   const body = ['## Context', 'Why.', '## Notes', 'More.'].join('\n');
-  expect(checkSections(body, { sections: ['Context', 'Notes'] })).toEqual({
+  expect(
+    checkSections(body, { ...OPTS, sections: ['Context', 'Notes'] }),
+  ).toEqual({
     ok: true,
     problems: [],
   });
-  expect(checkSections(body, { sections: ['Context', 'Risks'] })).toEqual({
+  expect(
+    checkSections(body, { ...OPTS, sections: ['Context', 'Risks'] }),
+  ).toEqual({
     ok: false,
     problems: ['Missing section: ## Risks'],
   });
@@ -201,7 +205,7 @@ test('matches a heading that ends with a closing run of hashes', () => {
 
 test('keeps a hash that is part of heading text', () => {
   const body = ['## C#', 'Uses C#.'].join('\n');
-  expect(checkSections(body, { sections: ['C#'] })).toEqual({
+  expect(checkSections(body, { ...OPTS, sections: ['C#'] })).toEqual({
     ok: true,
     problems: [],
   });

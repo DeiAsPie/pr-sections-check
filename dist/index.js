@@ -3,12 +3,6 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // src/check.ts
-var DEFAULT_SECTIONS = [
-  "Merge order",
-  "Summary",
-  "Evidence",
-  "Merge Danger"
-];
 function visibleText(text, state) {
   let visible = "";
   let rest = text;
@@ -65,10 +59,9 @@ function scanHeadings(lines) {
   });
   return headings;
 }
-function checkSections(body, options = {}) {
-  const sections = (options.sections ?? DEFAULT_SECTIONS).map((s) => s.trim()).filter((s) => s !== "");
-  const ordered = options.ordered ?? true;
-  const requireContent = options.requireContent ?? true;
+function checkSections(body, settings) {
+  const sections = settings.sections.map((s) => s.trim()).filter((s) => s !== "");
+  const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
   const problems = [];
@@ -131,6 +124,14 @@ function parseEvent(text) {
 }
 
 // src/inputs.ts
+var DEFAULT_SECTIONS = [
+  "Merge order",
+  "Summary",
+  "Evidence",
+  "Merge Danger"
+];
+var DEFAULT_ORDERED = true;
+var DEFAULT_REQUIRE_CONTENT = true;
 var ON = new Set(["true", "yes", "1"]);
 var OFF = new Set(["false", "no", "0"]);
 function readInput(env, name) {
@@ -156,8 +157,8 @@ function parseInputs(env) {
     throw new Error("Input sections names no section.");
   return {
     sections,
-    ordered: readFlag(env, "ordered", true),
-    requireContent: readFlag(env, "require-content", true)
+    ordered: readFlag(env, "ordered", DEFAULT_ORDERED),
+    requireContent: readFlag(env, "require-content", DEFAULT_REQUIRE_CONTENT)
   };
 }
 
