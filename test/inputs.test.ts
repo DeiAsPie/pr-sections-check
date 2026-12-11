@@ -117,7 +117,7 @@ test('a list of only blank, ## or hash lines counts as no name', () => {
   }
 });
 
-test('one name passes and zero names fail', () => {
+test('a section list of one name passes', () => {
   expect(parseInputs({ INPUT_SECTIONS: 'Context' }).sections).toEqual([
     'Context',
   ]);
