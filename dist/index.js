@@ -4,7 +4,22 @@ import { fileURLToPath } from "node:url";
 
 // src/heading.ts
 function cleanHeading(raw) {
-  return raw.replace(/(^|[ \t]+)#+$/, "").trim();
+  let hashStart = raw.length;
+  while (hashStart > 0 && raw[hashStart - 1] === "#")
+    hashStart--;
+  if (hashStart === raw.length)
+    return raw.trim();
+  let cut = hashStart;
+  while (cut > 0 && isSpaceOrTab(raw[cut - 1]))
+    cut--;
+  if (cut === 0)
+    return "";
+  if (cut === hashStart)
+    return raw.trim();
+  return raw.slice(0, cut).trim();
+}
+function isSpaceOrTab(char) {
+  return char === " " || char === "\t";
 }
 function headingKey(raw) {
   return cleanHeading(raw).toLowerCase();

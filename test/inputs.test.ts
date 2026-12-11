@@ -173,3 +173,24 @@ test('the Missing section message shows the clean name', () => {
     ],
   });
 });
+
+test('reads a section name with a long run of tabs in under 250 ms', () => {
+  const name = `a${'\t'.repeat(50000)}b`;
+  const started = performance.now();
+  const { sections } = parseInputs({ INPUT_SECTIONS: name });
+  const elapsed = performance.now() - started;
+  expect(sections).toEqual([name]);
+  expect(elapsed).toBeLessThan(250);
+});
+
+test('a section name drops a closing run of hashes only after a space or tab', () => {
+  const cases: [string, string[]][] = [
+    ['Summary #', ['Summary']],
+    ['Summary  ##', ['Summary']],
+    ['C#', ['C#']],
+    ['Summary #\t', ['Summary']],
+  ];
+  for (const [input, expected] of cases) {
+    expect(parseInputs({ INPUT_SECTIONS: input }).sections).toEqual(expected);
+  }
+});

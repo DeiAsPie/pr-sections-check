@@ -3,8 +3,20 @@
 // CommonMark: a closing run of # after a space is not part of the text, and
 // only spaces and tabs may follow it. So the run is removed before the trim.
 // A no-break space after the run is not a closing sequence, so the run stays.
+// It scans from the end of the text, one pass, so its time grows linearly.
 function cleanHeading(raw: string): string {
-  return raw.replace(/(^|[ \t]+)#+$/, '').trim();
+  let hashStart = raw.length;
+  while (hashStart > 0 && raw[hashStart - 1] === '#') hashStart--;
+  if (hashStart === raw.length) return raw.trim();
+  let cut = hashStart;
+  while (cut > 0 && isSpaceOrTab(raw[cut - 1])) cut--;
+  if (cut === 0) return '';
+  if (cut === hashStart) return raw.trim();
+  return raw.slice(0, cut).trim();
+}
+
+function isSpaceOrTab(char: string | undefined): boolean {
+  return char === ' ' || char === '\t';
 }
 
 // The key that a heading is matched by: cleanHeading in lower case.
