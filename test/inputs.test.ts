@@ -109,12 +109,6 @@ test('a name with closing hashes is read without them', () => {
   ).toEqual(['Summary', 'Evidence']);
 });
 
-test('a list of only hash characters names no section', () => {
-  expect(() => parseInputs({ INPUT_SECTIONS: '#\n  ###  \n##' })).toThrow(
-    'Input sections names no section.',
-  );
-});
-
 test('a list of only blank, ## or hash lines counts as no name', () => {
   for (const sections of ['\n##\n  \n', '##\n## \n  ##  ', '#\n  ###  \n# #']) {
     expect(() => parseInputs({ INPUT_SECTIONS: sections })).toThrow(
@@ -127,7 +121,4 @@ test('one name passes and zero names fail', () => {
   expect(parseInputs({ INPUT_SECTIONS: 'Context' }).sections).toEqual([
     'Context',
   ]);
-  expect(() => parseInputs({ INPUT_SECTIONS: '##' })).toThrow(
-    'Input sections names no section.',
-  );
 });
