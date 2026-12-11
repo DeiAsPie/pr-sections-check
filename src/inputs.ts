@@ -1,4 +1,4 @@
-import { cleanHeading } from './heading.ts';
+import { usableNames } from './heading.ts';
 
 export interface Inputs {
   readonly sections: readonly string[];
@@ -41,13 +41,9 @@ export function parseInputs(env: Env): Inputs {
   const sections =
     raw === undefined
       ? DEFAULT_SECTIONS
-      : raw
-          .split('\n')
-          .map((line) => cleanHeading(line.trim().replace(/^##(\s+|$)/, '')))
-          .filter((line) => line !== '');
-  // An empty list would pass every body, so a list that names nothing fails.
-  if (sections.length === 0)
-    throw new Error('Input sections names no section.');
+      : usableNames(
+          raw.split('\n').map((line) => line.trim().replace(/^##(\s+|$)/, '')),
+        );
   return {
     sections,
     ordered: readFlag(env, 'ordered', DEFAULT_ORDERED),

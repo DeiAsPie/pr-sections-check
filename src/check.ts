@@ -10,7 +10,7 @@ export interface CheckResult {
   readonly problems: string[];
 }
 
-import { cleanHeading, headingKey } from './heading.ts';
+import { headingKey, usableNames } from './heading.ts';
 
 interface Heading {
   readonly key: string;
@@ -98,7 +98,7 @@ export function checkSections(
   body: unknown,
   settings: CheckSettings,
 ): CheckResult {
-  const sections = settings.sections.map(cleanHeading).filter((s) => s !== '');
+  const sections = usableNames(settings.sections);
   const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === 'string' ? body : '');
   const headings = scanHeadings(lines);

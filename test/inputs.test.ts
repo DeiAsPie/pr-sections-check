@@ -29,7 +29,7 @@ test('keeps a line ##Summary without a space as the literal name', () => {
   ]);
 });
 
-test('rejects a sections input that holds only ## lines', () => {
+test('a section list with no usable name fails with a clear error', () => {
   expect(() => parseInputs({ INPUT_SECTIONS: '##\n  ##' })).toThrow(
     'Input sections names no section.',
   );
@@ -111,6 +111,23 @@ test('a name with closing hashes is read without them', () => {
 
 test('a list of only hash characters names no section', () => {
   expect(() => parseInputs({ INPUT_SECTIONS: '#\n  ###  \n##' })).toThrow(
+    'Input sections names no section.',
+  );
+});
+
+test('a list of only blank, ## or hash lines counts as no name', () => {
+  for (const sections of ['\n##\n  \n', '##\n## \n  ##  ', '#\n  ###  \n# #']) {
+    expect(() => parseInputs({ INPUT_SECTIONS: sections })).toThrow(
+      'Input sections names no section.',
+    );
+  }
+});
+
+test('one name passes and zero names fail', () => {
+  expect(parseInputs({ INPUT_SECTIONS: 'Context' }).sections).toEqual([
+    'Context',
+  ]);
+  expect(() => parseInputs({ INPUT_SECTIONS: '##' })).toThrow(
     'Input sections names no section.',
   );
 });
