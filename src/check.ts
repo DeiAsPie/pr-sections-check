@@ -1,3 +1,5 @@
+import { headingKey, usableNames } from './heading.ts';
+
 // Finished settings. The check applies no default of its own.
 export interface CheckSettings {
   readonly sections: readonly string[];
@@ -9,8 +11,6 @@ export interface CheckResult {
   readonly ok: boolean;
   readonly problems: string[];
 }
-
-import { headingKey, usableNames } from './heading.ts';
 
 interface Heading {
   readonly key: string;
