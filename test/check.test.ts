@@ -240,3 +240,56 @@ test('ignores a heading inside a multi-line HTML comment', () => {
     problems: ['Missing section: ## Summary'],
   });
 });
+
+test('treats an unclosed HTML comment as hiding the rest of the body', () => {
+  const body = [
+    '## Merge order',
+    '<!--',
+    '## Summary',
+    'x',
+    '## Evidence',
+    'x',
+    '## Merge Danger',
+    'x',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: [
+      'Empty section: ## Merge order',
+      'Missing section: ## Summary',
+      'Missing section: ## Evidence',
+      'Missing section: ## Merge Danger',
+    ],
+  });
+});
+
+test('accepts an ATX closing run shorter or longer than the opening run', () => {
+  const body = [
+    '## Merge order #',
+    'Stack note.',
+    '## Summary ######',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger ##',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('ignores a heading indented by four spaces', () => {
+  const body = [
+    '## Merge order',
+    'Stack note.',
+    '    ## Summary',
+    'Adds a check.',
+    '## Evidence',
+    'Tests pass.',
+    '## Merge Danger',
+    'Two-way door.',
+  ].join('\n');
+  expect(checkSections(body, OPTS)).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});

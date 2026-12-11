@@ -21,6 +21,13 @@ interface Heading {
   readonly line: number;
 }
 
+interface Line {
+  // The text a reader sees: HTML comments removed, fenced code kept as written.
+  readonly text: string;
+  // True for a fence line or a line inside a fence. Headings there do not count.
+  readonly fenced: boolean;
+}
+
 interface CommentState {
   inComment: boolean;
 }
@@ -55,12 +62,13 @@ function headingKey(raw: string): string {
     .toLowerCase();
 }
 
-function scanHeadings(body: string): { lines: string[]; headings: Heading[] } {
-  const lines = body.split(/\r?\n/);
-  const headings: Heading[] = [];
+// The one pass over the body. HTML comments are removed here, and only here,
+// so heading detection and section content see the same text. An unclosed
+// comment hides every line after it.
+function readLines(body: string): Line[] {
   const comment: CommentState = { inComment: false };
   let fence: string | null = null;
-  lines.forEach((text, line) => {
+  return body.split(/\r?\n/).map((text): Line => {
     if (fence !== null) {
       const close = /^ {0,3}(\x60{3,}|~{3,})[ \t]*$/.exec(text);
       if (
@@ -69,19 +77,28 @@ function scanHeadings(body: string): { lines: string[]; headings: Heading[] } {
         close[1].length >= fence.length
       )
         fence = null;
-      return;
+      return { text, fenced: true };
     }
     if (!comment.inComment) {
       const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
       if (open?.[1] !== undefined) {
         fence = open[1];
-        return;
+        return { text, fenced: true };
       }
     }
-    const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(visibleText(text, comment));
-    if (h?.[1] !== undefined) headings.push({ key: headingKey(h[1]), line });
+    return { text: visibleText(text, comment), fenced: false };
   });
-  return { lines, headings };
+}
+
+function scanHeadings(lines: readonly Line[]): Heading[] {
+  const headings: Heading[] = [];
+  lines.forEach((line, index) => {
+    if (line.fenced) return;
+    const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(line.text);
+    if (h?.[1] !== undefined)
+      headings.push({ key: headingKey(h[1]), line: index });
+  });
+  return headings;
 }
 
 export function checkSections(
@@ -93,9 +110,8 @@ export function checkSections(
     .filter((s) => s !== '');
   const ordered = options.ordered ?? true;
   const requireContent = options.requireContent ?? true;
-  const { lines, headings } = scanHeadings(
-    typeof body === 'string' ? body : '',
-  );
+  const lines = readLines(typeof body === 'string' ? body : '');
+  const headings = scanHeadings(lines);
   const problems: string[] = [];
   const placed: { name: string; line: number }[] = [];
   for (const name of sections) {
@@ -109,8 +125,8 @@ export function checkSections(
     const end = next === undefined ? lines.length : next.line;
     const content = lines
       .slice(heading.line + 1, end)
+      .map((line) => line.text)
       .join('\n')
-      .replace(/<!--[\s\S]*?-->/g, '')
       .trim();
     if (requireContent && content === '')
       problems.push(`Empty section: ## ${name}`);

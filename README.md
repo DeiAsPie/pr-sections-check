@@ -16,7 +16,7 @@ The license is AGPL-3.0-only. See the `license` field in `package.json`.
 - A section body runs to the next level 2 heading, or to the end of the body.
 - With `require-content` on, a section fails when it holds only whitespace or HTML comments.
 - With `ordered` on, the sections must appear in the order of the `sections` input.
-- A PR body that is not a string, such as null, counts as empty. Every section is then missing.
+- A PR body that is null or absent counts as empty. Every section is then missing. Any other non-string body fails the run.
 
 The default sections are: Merge order, Summary, Evidence, Merge Danger.
 
@@ -51,7 +51,7 @@ The action reads the event file only. It needs no token permission.
 
 - Every problem prints as an error annotation with the title `PR body`.
 - The action exits with code 1 when a problem exists. It exits with code 0 otherwise.
-- An event that carries no `pull_request` object prints a notice and exits with code 0.
+- An event with no `pull_request` field prints a notice and exits with code 0. A `pull_request` value that is not an object, null included, fails the run.
 
 ## Limits
 
