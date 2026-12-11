@@ -568,3 +568,18 @@ test('the Missing section message shows the clean name', () => {
     ],
   });
 });
+
+test('the check fails with an error when the section list is empty', () => {
+  expect(() =>
+    checkSections('## Summary\nAdds a check.', { ...OPTS, sections: [] }),
+  ).toThrow('Input sections names no section.');
+});
+
+test('the check fails with an error when every name is hash characters', () => {
+  expect(() =>
+    checkSections('## Summary\nAdds a check.', {
+      ...OPTS,
+      sections: ['#', '  ###  ', '# #'],
+    }),
+  ).toThrow('Input sections names no section.');
+});
