@@ -26,6 +26,10 @@ interface Line {
   readonly text: string;
   // True for a fence line or a line inside a fence. Headings there do not count.
   readonly fenced: boolean;
+  // True when the line starts inside an HTML comment, or its first text opens
+  // one. In CommonMark an HTML block runs to the end of its line, so no
+  // heading starts on such a line.
+  readonly inHtml: boolean;
 }
 
 interface CommentState {
@@ -77,23 +81,24 @@ function readLines(body: string): Line[] {
         close[1].length >= fence.length
       )
         fence = null;
-      return { text, fenced: true };
+      return { text, fenced: true, inHtml: false };
     }
     if (!comment.inComment) {
       const open = /^ {0,3}(\x60{3,}|~{3,})/.exec(text);
       if (open?.[1] !== undefined) {
         fence = open[1];
-        return { text, fenced: true };
+        return { text, fenced: true, inHtml: false };
       }
     }
-    return { text: visibleText(text, comment), fenced: false };
+    const inHtml = comment.inComment || /^ {0,3}<!--/.test(text);
+    return { text: visibleText(text, comment), fenced: false, inHtml };
   });
 }
 
 function scanHeadings(lines: readonly Line[]): Heading[] {
   const headings: Heading[] = [];
   lines.forEach((line, index) => {
-    if (line.fenced) return;
+    if (line.fenced || line.inHtml) return;
     const h = /^ {0,3}##[ \t]+(.*?)[ \t]*$/.exec(line.text);
     if (h?.[1] !== undefined)
       headings.push({ key: headingKey(h[1]), line: index });
