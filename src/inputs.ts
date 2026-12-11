@@ -1,12 +1,23 @@
-import { DEFAULT_SECTIONS } from './check.ts';
+import { requireUsableNames } from './heading.ts';
 
-export interface Inputs {
+// Finished settings. The check applies no default of its own.
+export interface CheckSettings {
   readonly sections: readonly string[];
   readonly ordered: boolean;
   readonly requireContent: boolean;
 }
 
 export type Env = Readonly<Record<string, string | undefined>>;
+
+// The only copy in code; action.yml repeats it and a test compares the two.
+export const DEFAULT_SECTIONS: readonly string[] = [
+  'Merge order',
+  'Summary',
+  'Evidence',
+  'Merge Danger',
+];
+export const DEFAULT_ORDERED = true;
+export const DEFAULT_REQUIRE_CONTENT = true;
 
 const ON = new Set(['true', 'yes', '1']);
 const OFF = new Set(['false', 'no', '0']);
@@ -25,21 +36,17 @@ function readFlag(env: Env, name: string, fallback: boolean): boolean {
   throw new Error(`Input ${name} must be true, yes, 1, false, no or 0.`);
 }
 
-export function parseInputs(env: Env): Inputs {
+export function parseInputs(env: Env): CheckSettings {
   const raw = readInput(env, 'sections');
   const sections =
     raw === undefined
       ? DEFAULT_SECTIONS
-      : raw
-          .split('\n')
-          .map((line) => line.trim().replace(/^##(\s+|$)/, ''))
-          .filter((line) => line !== '');
-  // An empty list would pass every body, so a list that names nothing fails.
-  if (sections.length === 0)
-    throw new Error('Input sections names no section.');
+      : requireUsableNames(
+          raw.split('\n').map((line) => line.trim().replace(/^##(\s+|$)/, '')),
+        );
   return {
     sections,
-    ordered: readFlag(env, 'ordered', true),
-    requireContent: readFlag(env, 'require-content', true),
+    ordered: readFlag(env, 'ordered', DEFAULT_ORDERED),
+    requireContent: readFlag(env, 'require-content', DEFAULT_REQUIRE_CONTENT),
   };
 }

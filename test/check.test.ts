@@ -116,11 +116,15 @@ test('treats a null or empty body as all headings missing', () => {
 
 test('honours a custom sections list', () => {
   const body = ['## Context', 'Why.', '## Notes', 'More.'].join('\n');
-  expect(checkSections(body, { sections: ['Context', 'Notes'] })).toEqual({
+  expect(
+    checkSections(body, { ...OPTS, sections: ['Context', 'Notes'] }),
+  ).toEqual({
     ok: true,
     problems: [],
   });
-  expect(checkSections(body, { sections: ['Context', 'Risks'] })).toEqual({
+  expect(
+    checkSections(body, { ...OPTS, sections: ['Context', 'Risks'] }),
+  ).toEqual({
     ok: false,
     problems: ['Missing section: ## Risks'],
   });
@@ -201,7 +205,7 @@ test('matches a heading that ends with a closing run of hashes', () => {
 
 test('keeps a hash that is part of heading text', () => {
   const body = ['## C#', 'Uses C#.'].join('\n');
-  expect(checkSections(body, { sections: ['C#'] })).toEqual({
+  expect(checkSections(body, { ...OPTS, sections: ['C#'] })).toEqual({
     ok: true,
     problems: [],
   });
@@ -507,4 +511,30 @@ test('closes a fence on a longer run of the same character', () => {
     'Two-way door.',
   ].join('\n');
   expect(checkSections(body, OPTS)).toEqual({ ok: true, problems: [] });
+});
+
+test('the check fails with an error when the section list is empty', () => {
+  expect(() =>
+    checkSections('## Summary\nAdds a check.', { ...OPTS, sections: [] }),
+  ).toThrow('Input sections names no section.');
+});
+
+test('a closing run of hashes followed by a no-break space stays in the heading text', () => {
+  const body = ['## Summary #\u00a0', 'Adds a check.'].join('\n');
+  expect(checkSections(body, { ...OPTS, sections: ['Summary'] })).toEqual({
+    ok: false,
+    problems: ['Missing section: ## Summary'],
+  });
+});
+
+test('trims a name given to the check and skips a name with no text', () => {
+  const body = ['## Summary', 'Adds a check.'].join('\n');
+  expect(checkSections(body, { ...OPTS, sections: [' Summary '] })).toEqual({
+    ok: true,
+    problems: [],
+  });
+  expect(checkSections(body, { ...OPTS, sections: ['', 'Summary'] })).toEqual({
+    ok: true,
+    problems: [],
+  });
 });

@@ -1,20 +1,10 @@
-export interface CheckOptions {
-  readonly sections?: readonly string[];
-  readonly ordered?: boolean;
-  readonly requireContent?: boolean;
-}
+import { assertUsableNames, headingKey, trimNames } from './heading.ts';
+import type { CheckSettings } from './inputs.ts';
 
 export interface CheckResult {
   readonly ok: boolean;
   readonly problems: string[];
 }
-
-export const DEFAULT_SECTIONS: readonly string[] = [
-  'Merge order',
-  'Summary',
-  'Evidence',
-  'Merge Danger',
-];
 
 interface Heading {
   readonly key: string;
@@ -56,14 +46,6 @@ function visibleText(text: string, state: CommentState): string {
     }
   }
   return visible;
-}
-
-// CommonMark: a closing run of # after a space is not part of the text.
-function headingKey(raw: string): string {
-  return raw
-    .replace(/(^|[ \t]+)#+$/, '')
-    .trim()
-    .toLowerCase();
 }
 
 // The one pass over the body. HTML comments are removed here, and only here,
@@ -108,19 +90,18 @@ function scanHeadings(lines: readonly Line[]): Heading[] {
 
 export function checkSections(
   body: unknown,
-  options: CheckOptions = {},
+  settings: CheckSettings,
 ): CheckResult {
-  const sections = (options.sections ?? DEFAULT_SECTIONS)
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
-  const ordered = options.ordered ?? true;
-  const requireContent = options.requireContent ?? true;
+  const names = trimNames(settings.sections);
+  assertUsableNames(names);
+  const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === 'string' ? body : '');
   const headings = scanHeadings(lines);
   const problems: string[] = [];
   const placed: { name: string; line: number }[] = [];
-  for (const name of sections) {
-    const index = headings.findIndex((h) => h.key === name.toLowerCase());
+  for (const name of names) {
+    const key = name.toLowerCase();
+    const index = headings.findIndex((h) => h.key === key);
     const heading = headings[index];
     if (heading === undefined) {
       problems.push(`Missing section: ## ${name}`);

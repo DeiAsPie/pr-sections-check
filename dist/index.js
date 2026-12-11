@@ -2,13 +2,45 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+// src/heading.ts
+function cleanHeading(raw) {
+  let hashStart = raw.length;
+  while (hashStart > 0 && raw[hashStart - 1] === "#")
+    hashStart--;
+  if (hashStart === raw.length)
+    return raw.trim();
+  let cut = hashStart;
+  while (cut > 0 && isSpaceOrTab(raw[cut - 1]))
+    cut--;
+  if (cut === 0)
+    return "";
+  if (cut === hashStart)
+    return raw.trim();
+  return raw.slice(0, cut).trim();
+}
+function isSpaceOrTab(char) {
+  return char === " " || char === "\t";
+}
+function headingKey(raw) {
+  return cleanHeading(raw).toLowerCase();
+}
+function requireUsableNames(raw) {
+  const names = raw.map(cleanHeading).filter(hasText);
+  assertUsableNames(names);
+  return names;
+}
+function trimNames(raw) {
+  return raw.map((name) => name.trim()).filter(hasText);
+}
+function assertUsableNames(names) {
+  if (!names.some(hasText))
+    throw new Error("Input sections names no section.");
+}
+function hasText(name) {
+  return /[^\s#]/.test(name);
+}
+
 // src/check.ts
-var DEFAULT_SECTIONS = [
-  "Merge order",
-  "Summary",
-  "Evidence",
-  "Merge Danger"
-];
 function visibleText(text, state) {
   let visible = "";
   let rest = text;
@@ -29,9 +61,6 @@ function visibleText(text, state) {
     }
   }
   return visible;
-}
-function headingKey(raw) {
-  return raw.replace(/(^|[ \t]+)#+$/, "").trim().toLowerCase();
 }
 function readLines(body) {
   const comment = { inComment: false };
@@ -65,16 +94,17 @@ function scanHeadings(lines) {
   });
   return headings;
 }
-function checkSections(body, options = {}) {
-  const sections = (options.sections ?? DEFAULT_SECTIONS).map((s) => s.trim()).filter((s) => s !== "");
-  const ordered = options.ordered ?? true;
-  const requireContent = options.requireContent ?? true;
+function checkSections(body, settings) {
+  const names = trimNames(settings.sections);
+  assertUsableNames(names);
+  const { ordered, requireContent } = settings;
   const lines = readLines(typeof body === "string" ? body : "");
   const headings = scanHeadings(lines);
   const problems = [];
   const placed = [];
-  for (const name of sections) {
-    const index = headings.findIndex((h) => h.key === name.toLowerCase());
+  for (const name of names) {
+    const key = name.toLowerCase();
+    const index = headings.findIndex((h) => h.key === key);
     const heading = headings[index];
     if (heading === undefined) {
       problems.push(`Missing section: ## ${name}`);
@@ -131,6 +161,14 @@ function parseEvent(text) {
 }
 
 // src/inputs.ts
+var DEFAULT_SECTIONS = [
+  "Merge order",
+  "Summary",
+  "Evidence",
+  "Merge Danger"
+];
+var DEFAULT_ORDERED = true;
+var DEFAULT_REQUIRE_CONTENT = true;
 var ON = new Set(["true", "yes", "1"]);
 var OFF = new Set(["false", "no", "0"]);
 function readInput(env, name) {
@@ -150,14 +188,12 @@ function readFlag(env, name, fallback) {
 }
 function parseInputs(env) {
   const raw = readInput(env, "sections");
-  const sections = raw === undefined ? DEFAULT_SECTIONS : raw.split(`
-`).map((line) => line.trim().replace(/^##(\s+|$)/, "")).filter((line) => line !== "");
-  if (sections.length === 0)
-    throw new Error("Input sections names no section.");
+  const sections = raw === undefined ? DEFAULT_SECTIONS : requireUsableNames(raw.split(`
+`).map((line) => line.trim().replace(/^##(\s+|$)/, "")));
   return {
     sections,
-    ordered: readFlag(env, "ordered", true),
-    requireContent: readFlag(env, "require-content", true)
+    ordered: readFlag(env, "ordered", DEFAULT_ORDERED),
+    requireContent: readFlag(env, "require-content", DEFAULT_REQUIRE_CONTENT)
   };
 }
 
