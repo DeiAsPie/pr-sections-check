@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { DEFAULT_SECTIONS } from '../src/check.ts';
 import { parseInputs } from '../src/inputs.ts';
 
 test('reads false, False, 0 and no as a flag turned off', () => {
@@ -11,11 +10,11 @@ test('reads false, False, 0 and no as a flag turned off', () => {
   }
 });
 
-test('empty sections input gives the default sections', () => {
-  expect(parseInputs({}).sections).toEqual(DEFAULT_SECTIONS);
-  expect(parseInputs({ INPUT_SECTIONS: '  \n  ' }).sections).toEqual(
-    DEFAULT_SECTIONS,
-  );
+test('an unset or blank sections input gives the four default sections', () => {
+  const defaults = ['Merge order', 'Summary', 'Evidence', 'Merge Danger'];
+  expect(parseInputs({}).sections).toEqual(defaults);
+  expect(parseInputs({ INPUT_SECTIONS: '' }).sections).toEqual(defaults);
+  expect(parseInputs({ INPUT_SECTIONS: '  \n  ' }).sections).toEqual(defaults);
 });
 
 test('drops a line that is only ## like an empty line', () => {
@@ -42,19 +41,52 @@ test('reads one section per line and drops a leading ##', () => {
   ).toEqual(['Context', 'Notes', 'Risks']);
 });
 
-test('true, yes, 1 and an unset flag turn a flag on', () => {
+test('true, yes and 1 turn a flag on', () => {
   for (const value of ['true', 'yes', '1']) {
     expect(parseInputs({ INPUT_ORDERED: value }).ordered).toBe(true);
     expect(parseInputs({ 'INPUT_REQUIRE-CONTENT': value }).requireContent).toBe(
       true,
     );
   }
+});
+
+test('ordered defaults to true', () => {
   expect(parseInputs({}).ordered).toBe(true);
+});
+
+test('require-content defaults to true', () => {
   expect(parseInputs({}).requireContent).toBe(true);
 });
 
-test('rejects a flag value that is neither on nor off', () => {
+test('flag values work in any case with surrounding spaces', () => {
+  for (const value of ['TRUE', ' Yes ', '1 ', ' True']) {
+    expect(parseInputs({ INPUT_ORDERED: value }).ordered).toBe(true);
+    expect(parseInputs({ 'INPUT_REQUIRE-CONTENT': value }).requireContent).toBe(
+      true,
+    );
+  }
+  for (const value of [' FALSE', 'No ', ' 0 ', 'fAlSe']) {
+    expect(parseInputs({ INPUT_ORDERED: value }).ordered).toBe(false);
+    expect(parseInputs({ 'INPUT_REQUIRE-CONTENT': value }).requireContent).toBe(
+      false,
+    );
+  }
+});
+
+test('a blank flag input uses the default', () => {
+  for (const value of ['', '   ']) {
+    expect(parseInputs({ INPUT_ORDERED: value }).ordered).toBe(true);
+    expect(parseInputs({ 'INPUT_REQUIRE-CONTENT': value }).requireContent).toBe(
+      true,
+    );
+  }
+});
+
+test('an unknown flag value fails with an error that names the input', () => {
   expect(() => parseInputs({ INPUT_ORDERED: 'maybe' })).toThrow(
     'Input ordered must be true, yes, 1, false, no or 0.',
+  );
+  expect(() => parseInputs({ 'INPUT_REQUIRE-CONTENT': 'maybe' })).toThrow(
+    'Input require-content must be true, yes, 1, false, no or 0.',
   );
 });
